@@ -12,7 +12,7 @@ source.exclude_dirs = tests,.git,.buildozer,bin,__pycache__
 
 version = 0.2.0
 
-requirements = python3,kivy
+requirements = python3,kivy,charset-normalizer==2.1.1
 
 orientation = portrait
 fullscreen = 0

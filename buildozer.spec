@@ -19,6 +19,8 @@ fullscreen = 0
 
 android.api = 35
 android.build_tools_version = 35.0.0
+android.sdk_path = /usr/local/lib/android/sdk
+android.skip_update = True
 android.minapi = 23
 android.archs = arm64-v8a
 

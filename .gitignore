@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+.buildozer/
+bin/
+.venv/
+venv/
+.env
+*.keystore
+*.jks

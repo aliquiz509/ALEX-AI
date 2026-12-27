@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -39,14 +39,15 @@ jobs:
             libncursesw5-dev libtinfo6 cmake \
             libffi-dev libssl-dev
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK and NDK packages
         shell: bash
         run: |
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-35" \
-            "build-tools;35.0.0"
+            "build-tools;35.0.0" \
+            "ndk;27.2.12479018"
 
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           if [ -z "$SDKMANAGER" ]; then
@@ -56,18 +57,36 @@ jobs:
           mkdir -p "$ANDROID_HOME/tools/bin"
           ln -sf "$SDKMANAGER" "$ANDROID_HOME/tools/bin/sdkmanager"
 
-      - name: Configure Buildozer SDK path
+      - name: Configure Buildozer SDK and NDK paths
         run: |
           python - <<'PY'
           import os
           from pathlib import Path
-          p = Path("buildozer.spec")
-          text = p.read_text()
-          text = text.replace(
-              "android.sdk_path = /usr/local/lib/android/sdk",
-              "android.sdk_path = " + os.environ["ANDROID_HOME"],
-          )
-          p.write_text(text)
+
+          spec_path = Path("buildozer.spec")
+          text = spec_path.read_text()
+
+          sdk_home = os.environ["ANDROID_HOME"]
+          ndk_dir = os.path.join(sdk_home, "ndk", "27.2.12479018")
+
+          if "android.sdk_path =" in text:
+              lines = []
+              for line in text.splitlines():
+                  if line.startswith("android.sdk_path"):
+                      lines.append(f"android.sdk_path = {sdk_home}")
+                  else:
+                      lines.append(line)
+              text = "\n".join(lines) + "\n"
+          else:
+              text += f"\nandroid.sdk_path = {sdk_home}\n"
+
+          if "android.ndk =" not in text:
+              text += "android.ndk = 27.2.12479018\n"
+          if "android.ndk_api =" not in text:
+              text += "android.ndk_api = 24\n"
+
+          spec_path.write_text(text)
+          print(f"Configured SDK={sdk_home} and NDK={ndk_dir}")
           PY
 
       - name: Install Buildozer
@@ -78,6 +97,7 @@ jobs:
       - name: Build Android APK
         env:
           P4A_RELEASE: ""
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: buildozer android debug
 
       - name: Upload APK
